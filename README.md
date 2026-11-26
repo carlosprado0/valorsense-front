@@ -1,0 +1,22 @@
+# ValorSense frontend
+
+Aplicação React + TypeScript para solicitar análises e consultar relatórios do Valorant AI Coach. Consulte [a documentação](documentation-front/README.md) para visão de produto e arquitetura.
+
+## Desenvolvimento
+
+Requer Node.js 20 ou superior e npm. Inicie o backend conforme o [README do backend](../valorsense-back/README.md), incluindo banco, fila e integrações configuradas.
+
+```sh
+npm install
+npm run dev
+```
+
+O Vite encaminha `/api` para `http://localhost:8080` durante o desenvolvimento. Para outro endereço, configure `VITE_API_BASE_URL` em `.env.local` (por exemplo, `http://localhost:8080/api`); nesse caso o backend precisa permitir a origem do frontend via CORS. Em produção, sirva a aplicação com fallback de rotas para `index.html` e configure um proxy `/api` ou a variável de ambiente na compilação.
+
+```sh
+npm run build
+npm run lint
+npm test
+```
+
+O backend atual retorna status `queued`, `processing`, `completed` e `failed` em `GET /api/analyses/{id}`. O relatório usa dados reais; o contexto do jogador vem do snapshot mais recente, que pode diferir daquele usado em análises anteriores. A API atual não oferece endpoint de retry ou métricas agregadas completas; uma nova solicitação é feita pela tela inicial.
