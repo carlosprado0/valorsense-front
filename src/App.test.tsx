@@ -38,6 +38,23 @@ describe('fluxo de análise', () => {
     expect(await screen.findByText('Estamos estudando seu jogo.')).toBeInTheDocument()
     expect(api.create).toHaveBeenCalledWith('Player#BR1', 'pc')
   })
+  it('mostra a etapa real e a quantidade de partidas encontradas', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({ analysis: { id: '123', player_id: 'p1', requested_riot_id: 'Player#BR1', platform: 'pc', status: 'processing', progress_stage: 'matches', progress_matches: 27, created_at: '', completed_at: null }, report: null })
+    renderApp('/analysis/123')
+    expect(await screen.findByText('27 partidas encontradas')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /progresso das etapas/i })).toHaveAttribute('value', '3')
+    expect(screen.getByText(/tempo restante depende das APIs/i)).toBeInTheDocument()
+  })
+  it('mostra as métricas do snapshot da análise, não as do perfil mais recente', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({ analysis: { id: '123', player_id: 'p1', requested_riot_id: 'Player#BR1', platform: 'pc', status: 'completed', created_at: '', completed_at: null }, report: { summary: 'Resumo', strengths: [], weaknesses: [], recommendations: [], trainingPlan: [] }, snapshot: { sample: { matchCount: 12, coverage: 'Histórico pode estar incompleto.' }, season: { name: 'V26', currentAct: 'ACT I' }, metrics: { matches: 12, matchesWithStats: 12, wins: 6, losses: 6, resultsKnown: 12, winRate: 50, kd: 2, headshotRate: 20, maps: [{ name: 'Ascent', matches: 12, wins: 6, losses: 6 }], agents: [] } } })
+    vi.mocked(api.player).mockResolvedValue({ id: 'p1', riot_id: 'Player#BR1', platform: 'pc', region: 'br', snapshot: { sample: { matchCount: 99 } } })
+    renderApp('/dashboard/123')
+    expect(await screen.findByText('Resumo')).toBeInTheDocument()
+    expect(screen.getByText('12 partidas')).toBeInTheDocument()
+    expect(screen.getByText('Ascent')).toBeInTheDocument()
+    expect(screen.getByText('Histórico pode estar incompleto.')).toBeInTheDocument()
+    expect(screen.queryByText('99 partidas')).not.toBeInTheDocument()
+  })
   it('exibe o relatório concluído ao acessar a URL diretamente', async () => {
     vi.mocked(api.analysis).mockResolvedValue({ analysis: { id: '123', player_id: 'p1', requested_riot_id: 'Player#BR1', platform: 'pc', status: 'completed', created_at: '', completed_at: null }, report: { summary: 'Treine sua mira.', strengths: [], weaknesses: [], recommendations: [], trainingPlan: [] } })
     vi.mocked(api.player).mockResolvedValue({ id: 'p1', riot_id: 'Player#BR1', platform: 'pc', region: 'br', snapshot: null })

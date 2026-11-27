@@ -1,9 +1,12 @@
 import axios from 'axios'
 
-export type Analysis = { id: string; player_id: string; requested_riot_id: string; platform: 'pc' | 'console'; status: 'queued' | 'processing' | 'completed' | 'failed'; created_at: string; completed_at: string | null }
+export type Analysis = { id: string; player_id: string; requested_riot_id: string; platform: 'pc' | 'console'; status: 'queued' | 'processing' | 'completed' | 'failed'; progress_stage?: 'queued' | 'account' | 'season' | 'rank' | 'matches' | 'aggregating' | 'coach' | 'waiting' | 'completed' | 'failed'; progress_matches?: number; failure_reason?: string | null; created_at: string; completed_at: string | null }
 export type Report = { summary: string; strengths: unknown[]; weaknesses: unknown[]; recommendations: unknown[]; trainingPlan: unknown[] }
-export type AnalysisResponse = { analysis: Analysis; report: Report | null }
-export type Player = { id: string; riot_id: string; region: string | null; platform: string | null; snapshot: { sample?: { matchCount?: number; mode?: string; collectedAt?: string }; mmr?: { current?: { tier?: { name?: string }; rr?: number } }; matches?: Array<{ player?: { agent?: { name?: string } | string; stats?: Record<string, number> } | null }> } | null }
+export type MetricGroup = { name: string; matches: number; wins: number; losses: number }
+export type SeasonMetrics = { matches: number; matchesWithStats: number; wins: number; losses: number; resultsKnown: number; winRate: number | null; kd: number | null; headshotRate: number | null; maps: MetricGroup[]; agents: MetricGroup[] }
+export type Snapshot = { sample?: { schemaVersion?: number; matchCount?: number; mode?: string; collectedAt?: string; coverage?: string; stopReason?: string }; season?: { name?: string; start?: string; end?: string; currentAct?: string }; metrics?: SeasonMetrics; recentMetrics?: SeasonMetrics; rrTrend?: { net: number | null; count: number; history: Array<{ date: string | null; change: number; rr: number | null; map: string | null }> }; mmr?: { current?: { tier?: { name?: string }; rr?: number } } }
+export type AnalysisResponse = { analysis: Analysis; report: Report | null; snapshot?: Snapshot | null }
+export type Player = { id: string; riot_id: string; region: string | null; platform: string | null; snapshot: Snapshot | null }
 export type History = { data: Analysis[]; current_page: number; last_page: number }
 const http = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api', timeout: 15000, headers: { Accept: 'application/json' } })
 export const api = {

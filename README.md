@@ -19,4 +19,4 @@ npm run lint
 npm test
 ```
 
-O backend atual retorna status `queued`, `processing`, `completed` e `failed` em `GET /api/analyses/{id}`. O relatório usa dados reais; o contexto do jogador vem do snapshot mais recente, que pode diferir daquele usado em análises anteriores. A API atual não oferece endpoint de retry ou métricas agregadas completas; uma nova solicitação é feita pela tela inicial.
+O backend atual retorna status `queued`, `processing`, `completed` e `failed` em `GET /api/analyses/{id}`. O relatório usa dados reais; o contexto vem do snapshot associado à análise; relatórios antigos preservam os dados da sua coleta. A barra mostra etapas reais, sem prever tempo de conclusão. A API atual não oferece endpoint de retry ou métricas agregadas completas; uma nova solicitação é feita pela tela inicial.
