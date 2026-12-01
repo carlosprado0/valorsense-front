@@ -8,7 +8,7 @@ import { api, validRiotId } from './api'
 
 vi.mock('./api', async (importOriginal) => {
   const original = await importOriginal<typeof import('./api')>()
-  return { ...original, api: { create: vi.fn(), analysis: vi.fn(), player: vi.fn(), lookup: vi.fn(), history: vi.fn() } }
+  return { ...original, api: { create: vi.fn(), retryCoach: vi.fn(), analysis: vi.fn(), player: vi.fn(), lookup: vi.fn(), history: vi.fn() } }
 })
 afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear() })
 function renderApp(path = '/') {
@@ -54,6 +54,22 @@ describe('fluxo de análise', () => {
     expect(screen.getByText('Ascent')).toBeInTheDocument()
     expect(screen.getByText('Histórico pode estar incompleto.')).toBeInTheDocument()
     expect(screen.queryByText('99 partidas')).not.toBeInTheDocument()
+  })
+  it('permite ver as estatísticas e tentar o coach novamente quando a IA falha', async () => {
+    const analysis = { id: '123', player_id: 'p1', player_snapshot_id: 's1', requested_riot_id: 'Player#BR1', platform: 'pc' as const, status: 'failed' as const, failure_reason: 'Coach indisponível.', created_at: '', completed_at: null }
+    vi.mocked(api.analysis).mockResolvedValue({ analysis, report: null, snapshot: { sample: { matchCount: 195 } } })
+    vi.mocked(api.player).mockResolvedValue({ id: 'p1', riot_id: 'Player#BR1', platform: 'pc', region: 'br', snapshot: null })
+    vi.mocked(api.retryCoach).mockResolvedValue({ ...analysis, status: 'queued' })
+    const user = userEvent.setup(); renderApp('/dashboard/123')
+    expect(await screen.findByText('195 partidas')).toBeInTheDocument()
+    expect(screen.getByText('Coach indisponível.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /tentar gerar o coach novamente/i }))
+    expect(api.retryCoach).toHaveBeenCalledWith('123')
+  })
+  it('oferece acesso às estatísticas enquanto o coach aguarda', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({ analysis: { id: '123', player_id: 'p1', requested_riot_id: 'Player#BR1', platform: 'pc', status: 'queued', progress_stage: 'waiting', created_at: '', completed_at: null }, report: null, snapshot: { sample: { matchCount: 195 } } })
+    renderApp('/analysis/123')
+    expect(await screen.findByRole('link', { name: /ver estatísticas disponíveis/i })).toHaveAttribute('href', '/dashboard/123')
   })
   it('exibe o relatório concluído ao acessar a URL diretamente', async () => {
     vi.mocked(api.analysis).mockResolvedValue({ analysis: { id: '123', player_id: 'p1', requested_riot_id: 'Player#BR1', platform: 'pc', status: 'completed', created_at: '', completed_at: null }, report: { summary: 'Treine sua mira.', strengths: [], weaknesses: [], recommendations: [], trainingPlan: [] } })

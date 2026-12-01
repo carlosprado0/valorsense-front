@@ -20,3 +20,5 @@ npm test
 ```
 
 O backend atual retorna status `queued`, `processing`, `completed` e `failed` em `GET /api/analyses/{id}`. O relatório usa dados reais; o contexto vem do snapshot associado à análise; relatórios antigos preservam os dados da sua coleta. A barra mostra etapas reais, sem prever tempo de conclusão. A API atual não oferece endpoint de retry ou métricas agregadas completas; uma nova solicitação é feita pela tela inicial.
+
+Quando o snapshot já estiver pronto, o usuário pode abrir as estatísticas mesmo enquanto a IA estiver em espera ou após uma falha. Se o coach falhar, é possível solicitá-lo novamente sem repetir a coleta.
